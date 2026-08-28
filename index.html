@@ -305,7 +305,7 @@ footer{margin-top:40px;font-size:15px;color:var(--text-2)}
       var hN=(LAST.nar[i]/top)*ph, hD=(LAST.dia[i]/top)*ph;
       if(hN>0) s+='<rect x="'+(cx-bw/2).toFixed(1)+'" y="'+y(LAST.nar[i]).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+hN.toFixed(1)+'" fill="'+c.n+'" stroke="#333333" stroke-width="0.5"/>';
       if(hD>0) s+='<rect x="'+(cx-bw/2).toFixed(1)+'" y="'+y(LAST.nar[i]+LAST.dia[i]).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+hD.toFixed(1)+'" fill="'+c.d+'" stroke="#333333" stroke-width="0.5"/>';
-      if(i%skip===0||i===n-1){
+      if(i%skip===0){
         var ty=mT+ph+(rot?15:18), tx=cx.toFixed(1);
         s+='<text x="'+tx+'" y="'+ty+'" font-size="12" fill="#333333" text-anchor="'+(rot?'end':'middle')+'"'
           +(rot?' transform="rotate(-45 '+tx+' '+ty+')"':'')+'>'+LAST.labels[i]+'</text>';
