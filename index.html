@@ -257,7 +257,7 @@ footer{margin-top:40px;font-size:15px;color:var(--text-2)}
 
   function buildSVG(){
     var c=C(), t=title(), n=LAST.labels.length, ff=esc(F());
-    var W=820,H=470,mL=70,mR=20,mT=86,mB=62;
+    var W=820,H=560,mL=70,mR=20,mT=176,mB=62;
     var pw=W-mL-mR, ph=H-mT-mB;
     var sums=LAST.labels.map(function(_,i){return LAST.nar[i]+LAST.dia[i];});
     var top=Math.max.apply(null,sums.concat([1]));
@@ -268,7 +268,20 @@ footer{margin-top:40px;font-size:15px;color:var(--text-2)}
     s+='<rect width="'+W+'" height="'+H+'" fill="#ffffff"/>';
     s+='<text x="'+mL+'" y="36" font-size="17" fill="#111111">'+(t?esc(t):'')
       +'<tspan'+(t?' dx="12"':'')+' font-size="13" fill="#555555">'+esc(countLabel())+'</tspan></text>';
-    var ly=62;
+    var fmt=function(v){ return v.toLocaleString()+'자'; };
+    var band=function(s2,label){
+      if(!s2) return label+'  기록 없음';
+      return label+'  최소 '+fmt(s2.min)+' (문단 '+s2.iMin+')   최대 '+fmt(s2.max)+' (문단 '+s2.iMax+')   평균 '+fmt(s2.avg);
+    };
+    s+='<line x1="'+mL+'" y1="52" x2="'+(mL+pw)+'" y2="52" stroke="#E4E4E4" stroke-width="1"/>';
+    s+='<text x="'+mL+'" y="78" font-size="14" fill="#111111">전체 '+esc(fmt(LAST.total||0))
+      +'<tspan dx="18" fill="#555555">지문 '+esc(fmt(LAST.tn||0))+'</tspan>'
+      +'<tspan dx="18" fill="#555555">대사 '+esc(fmt(LAST.td||0))+'</tspan>'
+      +'<tspan dx="18" fill="#555555">대사 비율 '+(LAST.pct||0)+'%</tspan></text>';
+    s+='<text x="'+mL+'" y="104" font-size="13" fill="#444444">'+esc(band(LAST.sn,'지문'))+'</text>';
+    s+='<text x="'+mL+'" y="126" font-size="13" fill="#444444">'+esc(band(LAST.sd,'대사'))+'</text>';
+    s+='<line x1="'+mL+'" y1="142" x2="'+(mL+pw)+'" y2="142" stroke="#E4E4E4" stroke-width="1"/>';
+    var ly=166;
     s+='<rect x="'+mL+'" y="'+(ly-9)+'" width="11" height="11" fill="'+c.n+'" stroke="#333333" stroke-width="0.5"/>'
       +'<text x="'+(mL+17)+'" y="'+ly+'" font-size="13" fill="#333333">지문</text>'
       +'<rect x="'+(mL+62)+'" y="'+(ly-9)+'" width="11" height="11" fill="'+c.d+'" stroke="#333333" stroke-width="0.5"/>'
@@ -332,9 +345,11 @@ footer{margin-top:40px;font-size:15px;color:var(--text-2)}
     $('t-nar').textContent=tn.toLocaleString();
     $('t-dia').textContent=td.toLocaleString();
     $('t-pct').textContent=(total?Math.round(td/total*100):0)+'%';
-    put('n',stats(nar)); put('d',stats(dia));
+    var sn=stats(nar), sd=stats(dia);
+    put('n',sn); put('d',sd);
     tlabel.textContent='문단별 상세 보기 ('+parts.length+'개 문단)';
-    LAST={labels:parts.map(function(_,i){return i+1;}),nar:nar,dia:dia};
+    LAST={labels:parts.map(function(_,i){return i+1;}),nar:nar,dia:dia,
+          total:total,tn:tn,td:td,pct:(total?Math.round(td/total*100):0),sn:sn,sd:sd};
     themeChart();
     chart.data.labels=LAST.labels;
     chart.data.datasets[0].data=nar; chart.data.datasets[0].backgroundColor=c.n;
@@ -352,14 +367,20 @@ footer{margin-top:40px;font-size:15px;color:var(--text-2)}
   });
   $('savePng').addEventListener('click',function(){
     try{
-      var c=chart.canvas,pad=32,t=document.createElement('canvas');
-      t.width=c.width+pad*2; t.height=c.height+pad*2;
-      var x=t.getContext('2d');
-      x.fillStyle=css('--surface','#ffffff'); x.fillRect(0,0,t.width,t.height);
-      x.drawImage(c,pad,pad);
-      download(t.toDataURL('image/png'),'png');
-      flash('PNG 파일로 저장했습니다.');
-    }catch(e){ flash('저장에 실패했습니다. 그래프를 우클릭해 이미지로 저장해 보세요.'); }
+      var svg=buildSVG(), scale=2;
+      var img=new Image();
+      img.onload=function(){
+        var t=document.createElement('canvas');
+        t.width=820*scale; t.height=560*scale;
+        var x=t.getContext('2d');
+        x.fillStyle='#ffffff'; x.fillRect(0,0,t.width,t.height);
+        x.drawImage(img,0,0,t.width,t.height);
+        download(t.toDataURL('image/png'),'png');
+        flash('PNG 파일로 저장했습니다.');
+      };
+      img.onerror=function(){ flash('PNG 저장에 실패했습니다. SVG로 저장해 보세요.'); };
+      img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+    }catch(e){ flash('PNG 저장에 실패했습니다. SVG로 저장해 보세요.'); }
   });
   $('saveSvg').addEventListener('click',function(){
     try{
