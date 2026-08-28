@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Novelt — 문단별 지문·대사 글자 수</title>
+<style>
+:root{
+  --bg:#FAFAFA; --surface:#FFFFFF; --sunken:#F0F0F0;
+  --text:#1A1A1A; --text-2:#616161; --text-3:#8C8C8C;
+  --line:rgba(26,26,26,.12); --line-2:rgba(26,26,26,.24);
+  --radius:8px;
+  --font:'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic','Nanum Gothic',system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#191918; --surface:#212120; --sunken:#2A2A28;
+    --text:#F0EFEC; --text-2:#AFAEA9; --text-3:#898883;
+    --line:rgba(240,239,236,.14); --line-2:rgba(240,239,236,.28);
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:16px;line-height:1.7;-webkit-font-smoothing:antialiased}
+.wrap{max-width:860px;margin:0 auto;padding:40px 20px 72px}
+header{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:4px}
+h1{font-size:26px;font-weight:500;letter-spacing:-.01em;margin:0}
+.tag{font-size:14px;color:var(--text-2)}
+.lede{font-size:14px;color:var(--text-2);margin:0 0 28px}
+section{margin-bottom:24px}
+label{font-size:14px;color:var(--text-2)}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.check{display:flex;align-items:center;gap:6px;cursor:pointer}
+input[type=text],select,textarea{
+  font-family:inherit;font-size:15px;color:var(--text);background:var(--surface);
+  border:1px solid var(--line);border-radius:var(--radius);padding:8px 10px;
+}
+input[type=text]{flex:1;min-width:180px;height:38px}
+select{height:38px;cursor:pointer}
+textarea{width:100%;line-height:1.8;padding:12px 14px;resize:vertical;min-height:180px}
+input[type=text]:focus,select:focus,textarea:focus{outline:none;border-color:var(--line-2);box-shadow:0 0 0 3px rgba(27,27,26,.06)}
+input[type=checkbox]{accent-color:#0072B2;width:16px;height:16px;margin:0}
+button{
+  font-family:inherit;font-size:14px;color:var(--text);background:var(--surface);
+  border:1px solid var(--line-2);border-radius:var(--radius);padding:8px 14px;cursor:pointer;
+}
+button:hover{background:var(--sunken)}
+button:active{transform:scale(.99)}
+button:focus-visible,textarea:focus-visible{outline:2px solid #0072B2;outline-offset:2px}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
+.metric{background:var(--sunken);border-radius:var(--radius);padding:14px 16px}
+.metric .k{font-size:13px;color:var(--text-2)}
+.metric .v{font-size:24px;font-weight:500;line-height:1.3}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 20px}
+.card h2{font-size:15px;font-weight:500;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+.sw{width:11px;height:11px;border-radius:2px;display:inline-block}
+.stat{display:flex;justify-content:space-between;gap:12px;font-size:14px;padding:3px 0}
+.stat span:first-child{color:var(--text-2)}
+.chart{position:relative;height:300px;margin-top:8px}
+.msg{font-size:13px;color:var(--text-2)}
+.detail{border-top:1px solid var(--line);padding-top:12px;margin-top:28px}
+#toggle{width:100%;display:flex;justify-content:space-between;align-items:center;text-align:left}
+.item{border-bottom:1px solid var(--line);padding:10px 0}
+.item .top{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.item .txt{font-size:14px;color:var(--text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .num{font-size:14px;white-space:nowrap}
+.item .num b{font-weight:500}
+.bar{height:4px;background:var(--sunken);border-radius:2px;margin-top:6px;display:flex;overflow:hidden}
+.bar i{height:4px;display:block}
+.empty{font-size:14px;color:var(--text-3);margin:10px 0}
+footer{margin-top:40px;font-size:15px;color:var(--text-2)}
+@media (max-width:560px){
+  .wrap{padding:28px 16px 56px}
+  .chart{height:260px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Novelt</h1>
+    <span class="tag">문단별 지문·대사 글자 수</span>
+  </header>
+  <p class="lede">원고를 붙여넣으면 줄바꿈을 기준으로 문단을 나누고, 겹따옴표로 묶인 부분을 대사로 구분해 셉니다.</p>
+
+  <section>
+    <div class="row">
+      <input type="text" id="name" placeholder="그래프 제목" />
+      <select id="font" aria-label="글꼴">
+        <option value="gothic">고딕</option>
+        <option value="myeongjo">명조</option>
+        <option value="nanum">나눔고딕</option>
+        <option value="helvetica">Helvetica</option>
+      </select>
+      <select id="pal" aria-label="팔레트">
+        <option value="okabe">Okabe–Ito</option>
+        <option value="tol">Paul Tol muted</option>
+        <option value="gray">흑백 인쇄용</option>
+      </select>
+    </div>
+    <div class="row">
+      <label class="check"><input type="checkbox" id="space" /> 공백 포함</label>
+      <label class="check"><input type="checkbox" id="punc" /> 문장부호 제외</label>
+    </div>
+    <textarea id="src" rows="8" placeholder="여기에 글을 붙여넣거나 입력하세요." aria-label="원고"></textarea>
+  </section>
+
+  <section class="metrics">
+    <div class="metric"><div class="k">전체</div><div class="v" id="t-char">0</div></div>
+    <div class="metric"><div class="k">지문</div><div class="v" id="t-nar">0</div></div>
+    <div class="metric"><div class="k">대사</div><div class="v" id="t-dia">0</div></div>
+    <div class="metric"><div class="k">대사 비율</div><div class="v" id="t-pct">0%</div></div>
+  </section>
+
+  <section class="cards">
+    <div class="card">
+      <h2><span class="sw" id="sw-n"></span>지문</h2>
+      <div class="stat"><span>최소</span><span id="n-min">—</span></div>
+      <div class="stat"><span>최대</span><span id="n-max">—</span></div>
+      <div class="stat"><span>평균</span><span id="n-avg">—</span></div>
+    </div>
+    <div class="card">
+      <h2><span class="sw" id="sw-d"></span>대사</h2>
+      <div class="stat"><span>최소</span><span id="d-min">—</span></div>
+      <div class="stat"><span>최대</span><span id="d-max">—</span></div>
+      <div class="stat"><span>평균</span><span id="d-avg">—</span></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="chart"><canvas id="chart"></canvas></div>
+    <div class="row" style="margin-top:12px">
+      <button id="savePng">PNG 저장</button>
+      <button id="saveSvg">SVG 저장</button>
+      <span class="msg" id="msg" role="status"></span>
+    </div>
+  </section>
+
+  <section class="detail">
+    <button id="toggle" aria-expanded="false" aria-controls="list">
+      <span id="toggle-label">문단별 상세 보기</span><span id="chev">▾</span>
+    </button>
+    <div id="list"></div>
+  </section>
+
+  <footer>문단은 줄바꿈을 기준으로 계산됩니다.</footer>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+(function(){
+  var $=function(id){return document.getElementById(id);};
+  var src=$('src'),sp=$('space'),pu=$('punc'),pal=$('pal'),fo=$('font'),nm=$('name'),
+      msg=$('msg'),list=$('list'),toggle=$('toggle'),chev=$('chev'),tlabel=$('toggle-label');
+  var open=false, LAST={labels:[],nar:[],dia:[]};
+
+  var SAMPLE='비가 그친 뒤에도 처마 끝에서는 한참 동안 물이 떨어졌다. 선주는 마루에 걸터앉아 마당에 고인 웅덩이를 들여다보았다.\n'
+    +'"늦었네."\n'
+    +'"기다린 줄 알았어?" 선주는 고개를 들지 않았다.\n'
+    +'그가 신발을 벗고 마루에 올라섰다. 나무판이 낮게 삐걱였고, 물비린내가 섞인 바람이 두 사람 사이를 지나갔다.\n'
+    +'"미안해. 버스가 끊겼어. 걸어왔어. 생각보다 멀더라. 오는 내내 네가 화났을 거라고 생각했어."\n'
+    +'선주는 대답 대신 웅덩이에 발끝을 담갔다. 파문이 마당 끝까지 천천히 번져 나갔다.';
+  src.value=SAMPLE;
+
+  var FONTS={
+    gothic:"'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic','맑은 고딕','Nanum Gothic',sans-serif",
+    myeongjo:"'Noto Serif KR','Apple SD Gothic Neo','Batang','바탕','Nanum Myeongjo',serif",
+    nanum:"'Nanum Gothic','나눔고딕','Noto Sans KR','Malgun Gothic',sans-serif",
+    helvetica:"Helvetica,'Helvetica Neue',Arial,'Malgun Gothic','Noto Sans KR',sans-serif"
+  };
+  var PALETTES={
+    okabe:{n:'#0072B2',d:'#E69F00'},
+    tol:{n:'#4477AA',d:'#CC6677'},
+    gray:{n:'#4D4D4D',d:'#B3B3B3'}
+  };
+  function F(){ return FONTS[fo.value]; }
+  function C(){ return PALETTES[pal.value]; }
+  function title(){ return nm.value.trim(); }
+  function countLabel(){ return '총 '+LAST.labels.length+'개 문단'; }
+  function fname(){ return (title()||'문단별_글자수').replace(/[\\/:*?"<>|]/g,'_'); }
+  function css(v,fb){ var x=getComputedStyle(document.documentElement).getPropertyValue(v).trim(); return x||fb; }
+
+  var PUNC;
+  try{ PUNC=new RegExp('[\\p{P}\\p{S}]','gu'); }
+  catch(e){ PUNC=/[!-\/:-@\[-`{-~\u2000-\u206F\u3000-\u303F\uFF00-\uFF65]/g; }
+
+  function count(s){
+    if(pu.checked) s=s.replace(PUNC,'');
+    if(!sp.checked) s=s.replace(/\s/g,'');
+    return Array.from(s).length;
+  }
+  function split(p){
+    var dia='',nar='',o=false,chars=Array.from(p);
+    for(var i=0;i<chars.length;i++){
+      var c=chars[i];
+      if(!o){ if(c==='"'||c==='\u201C'){o=true;dia+=c;} else nar+=c; }
+      else { dia+=c; if(c==='"'||c==='\u201D') o=false; }
+    }
+    return {d:count(dia), n:count(nar)};
+  }
+  function stats(v){
+    var a=v.filter(function(x){return x>0;});
+    if(!a.length) return null;
+    var mn=Math.min.apply(null,a), mx=Math.max.apply(null,a);
+    var sum=a.reduce(function(x,y){return x+y;},0);
+    return {min:mn,max:mx,avg:Math.round(sum/a.length),iMin:v.indexOf(mn)+1,iMax:v.indexOf(mx)+1,n:a.length};
+  }
+  function put(pre,s){
+    if(!s){ ['-min','-max','-avg'].forEach(function(k){$(pre+k).textContent='—';}); return; }
+    $(pre+'-min').textContent=s.min.toLocaleString()+'자 (문단 '+s.iMin+')';
+    $(pre+'-max').textContent=s.max.toLocaleString()+'자 (문단 '+s.iMax+')';
+    $(pre+'-avg').textContent=s.avg.toLocaleString()+'자 ('+s.n+'개 문단)';
+  }
+  function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  function niceStep(raw){
+    var e=Math.pow(10,Math.floor(Math.log10(raw))), f=raw/e;
+    return (f<=1?1:f<=2?2:f<=5?5:10)*e;
+  }
+
+  var chart=new Chart($('chart'),{
+    type:'bar',
+    data:{labels:[],datasets:[
+      {label:'지문',data:[],backgroundColor:PALETTES.okabe.n,borderRadius:2,borderWidth:.5,borderColor:'rgba(0,0,0,.35)'},
+      {label:'대사',data:[],backgroundColor:PALETTES.okabe.d,borderRadius:2,borderWidth:.5,borderColor:'rgba(0,0,0,.35)'}
+    ]},
+    options:{
+      maintainAspectRatio:false,
+      animation:{duration:200},
+      scales:{
+        x:{stacked:true,grid:{display:false},title:{display:true,text:'문단'}},
+        y:{stacked:true,beginAtZero:true,title:{display:true,text:'글자 수'}}
+      },
+      plugins:{
+        title:{display:true,align:'start',text:'',font:{size:15,weight:'500'},padding:{bottom:10}},
+        legend:{position:'top',align:'start',labels:{boxWidth:10,boxHeight:10,font:{size:13}}},
+        tooltip:{callbacks:{
+          title:function(i){return '문단 '+i[0].label;},
+          afterBody:function(i){var t=i.reduce(function(a,b){return a+b.raw;},0);return '합계 '+t+'자';}
+        }}
+      }
+    }
+  });
+
+  function themeChart(){
+    var t=css('--text','#1B1B1A'), t2=css('--text-2','#63625E'), ln=css('--line','rgba(0,0,0,.12)');
+    Chart.defaults.font.family=F();
+    Chart.defaults.color=t2;
+    chart.options.plugins.title.color=t;
+    chart.options.scales.x.ticks.color=t2;
+    chart.options.scales.x.title.color=t2;
+    chart.options.scales.y.ticks.color=t2;
+    chart.options.scales.y.title.color=t2;
+    chart.options.scales.y.grid.color=ln;
+    chart.options.plugins.legend.labels.color=t2;
+  }
+
+  function buildSVG(){
+    var c=C(), t=title(), n=LAST.labels.length, ff=esc(F());
+    var W=820,H=470,mL=70,mR=20,mT=86,mB=62;
+    var pw=W-mL-mR, ph=H-mT-mB;
+    var sums=LAST.labels.map(function(_,i){return LAST.nar[i]+LAST.dia[i];});
+    var top=Math.max.apply(null,sums.concat([1]));
+    var step=niceStep(top/5); top=Math.ceil(top/step)*step;
+    var y=function(v){ return mT+ph-(v/top)*ph; };
+    var bw=Math.min(48, pw/Math.max(n,1)*0.62);
+    var s='<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" font-family="'+ff+'">';
+    s+='<rect width="'+W+'" height="'+H+'" fill="#ffffff"/>';
+    s+='<text x="'+mL+'" y="36" font-size="17" fill="#111111">'+(t?esc(t):'')
+      +'<tspan'+(t?' dx="12"':'')+' font-size="13" fill="#555555">'+esc(countLabel())+'</tspan></text>';
+    var ly=62;
+    s+='<rect x="'+mL+'" y="'+(ly-9)+'" width="11" height="11" fill="'+c.n+'" stroke="#333333" stroke-width="0.5"/>'
+      +'<text x="'+(mL+17)+'" y="'+ly+'" font-size="13" fill="#333333">지문</text>'
+      +'<rect x="'+(mL+62)+'" y="'+(ly-9)+'" width="11" height="11" fill="'+c.d+'" stroke="#333333" stroke-width="0.5"/>'
+      +'<text x="'+(mL+79)+'" y="'+ly+'" font-size="13" fill="#333333">대사</text>';
+    for(var v=0;v<=top+1e-9;v+=step){
+      var yy=y(v).toFixed(1);
+      s+='<line x1="'+mL+'" y1="'+yy+'" x2="'+(mL+pw)+'" y2="'+yy+'" stroke="#DDDDDD" stroke-width="1"/>'
+        +'<text x="'+(mL-10)+'" y="'+(y(v)+4).toFixed(1)+'" font-size="12" fill="#333333" text-anchor="end">'+v+'</text>';
+    }
+    s+='<line x1="'+mL+'" y1="'+(mT+ph)+'" x2="'+(mL+pw)+'" y2="'+(mT+ph)+'" stroke="#333333" stroke-width="1"/>'
+      +'<line x1="'+mL+'" y1="'+mT+'" x2="'+mL+'" y2="'+(mT+ph)+'" stroke="#333333" stroke-width="1"/>';
+    for(var i=0;i<n;i++){
+      var cx=mL+pw/n*(i+0.5);
+      var hN=(LAST.nar[i]/top)*ph, hD=(LAST.dia[i]/top)*ph;
+      if(hN>0) s+='<rect x="'+(cx-bw/2).toFixed(1)+'" y="'+y(LAST.nar[i]).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+hN.toFixed(1)+'" fill="'+c.n+'" stroke="#333333" stroke-width="0.5"/>';
+      if(hD>0) s+='<rect x="'+(cx-bw/2).toFixed(1)+'" y="'+y(LAST.nar[i]+LAST.dia[i]).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+hD.toFixed(1)+'" fill="'+c.d+'" stroke="#333333" stroke-width="0.5"/>';
+      s+='<text x="'+cx.toFixed(1)+'" y="'+(mT+ph+18)+'" font-size="12" fill="#333333" text-anchor="middle">'+LAST.labels[i]+'</text>';
+    }
+    s+='<text x="'+(mL+pw/2)+'" y="'+(H-16)+'" font-size="13" fill="#333333" text-anchor="middle">문단</text>'
+      +'<text x="20" y="'+(mT+ph/2)+'" font-size="13" fill="#333333" text-anchor="middle" transform="rotate(-90 20 '+(mT+ph/2)+')">글자 수</text>';
+    return s+'</svg>';
+  }
+
+  var timer;
+  function flash(m){ msg.textContent=m; clearTimeout(timer); timer=setTimeout(function(){msg.textContent='';},4000); }
+  function download(href,ext){
+    var a=document.createElement('a');
+    a.href=href; a.download=fname()+'.'+ext;
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+
+  function drawList(parts,rows){
+    if(!open){ list.innerHTML=''; return; }
+    if(!parts.length){ list.innerHTML='<p class="empty">아직 입력된 문단이 없습니다.</p>'; return; }
+    var c=C(),max=1;
+    rows.forEach(function(r){ if(r.d+r.n>max) max=r.d+r.n; });
+    var html='';
+    for(var i=0;i<parts.length;i++){
+      var s=rows[i],sum=s.d+s.n;
+      var head=parts[i].trim().slice(0,46)+(parts[i].trim().length>46?'…':'');
+      var scale=sum/max*100, nw=sum? s.n/sum*scale:0, dw=sum? s.d/sum*scale:0;
+      html+='<div class="item"><div class="top">'
+        +'<span class="txt">'+(i+1)+'. '+esc(head)+'</span>'
+        +'<span class="num">지문 '+s.n+' · <b>대사 '+s.d+'</b></span></div>'
+        +'<div class="bar"><i style="width:'+nw+'%;background:'+c.n+'"></i>'
+        +'<i style="width:'+dw+'%;background:'+c.d+'"></i></div></div>';
+    }
+    list.innerHTML=html;
+  }
+
+  function render(){
+    var c=C();
+    $('sw-n').style.background=c.n;
+    $('sw-d').style.background=c.d;
+    var parts=src.value.split(/\n/).filter(function(p){return p.trim().length>0;});
+    var rows=parts.map(split);
+    var nar=rows.map(function(r){return r.n;}), dia=rows.map(function(r){return r.d;});
+    var tn=nar.reduce(function(a,b){return a+b;},0), td=dia.reduce(function(a,b){return a+b;},0);
+    var total=tn+td;
+    $('t-char').textContent=total.toLocaleString();
+    $('t-nar').textContent=tn.toLocaleString();
+    $('t-dia').textContent=td.toLocaleString();
+    $('t-pct').textContent=(total?Math.round(td/total*100):0)+'%';
+    put('n',stats(nar)); put('d',stats(dia));
+    tlabel.textContent='문단별 상세 보기 ('+parts.length+'개 문단)';
+    LAST={labels:parts.map(function(_,i){return i+1;}),nar:nar,dia:dia};
+    themeChart();
+    chart.data.labels=LAST.labels;
+    chart.data.datasets[0].data=nar; chart.data.datasets[0].backgroundColor=c.n;
+    chart.data.datasets[1].data=dia; chart.data.datasets[1].backgroundColor=c.d;
+    chart.options.plugins.title.text=title()? title()+'   '+countLabel() : countLabel();
+    chart.update();
+    drawList(parts,rows);
+  }
+
+  toggle.addEventListener('click',function(){
+    open=!open;
+    toggle.setAttribute('aria-expanded',open?'true':'false');
+    chev.textContent=open?'▴':'▾';
+    render();
+  });
+  $('savePng').addEventListener('click',function(){
+    try{
+      var c=chart.canvas,pad=32,t=document.createElement('canvas');
+      t.width=c.width+pad*2; t.height=c.height+pad*2;
+      var x=t.getContext('2d');
+      x.fillStyle=css('--surface','#ffffff'); x.fillRect(0,0,t.width,t.height);
+      x.drawImage(c,pad,pad);
+      download(t.toDataURL('image/png'),'png');
+      flash('PNG 파일로 저장했습니다.');
+    }catch(e){ flash('저장에 실패했습니다. 그래프를 우클릭해 이미지로 저장해 보세요.'); }
+  });
+  $('saveSvg').addEventListener('click',function(){
+    try{
+      var blob=new Blob([buildSVG()],{type:'image/svg+xml;charset=utf-8'});
+      var url=URL.createObjectURL(blob);
+      download(url,'svg');
+      setTimeout(function(){URL.revokeObjectURL(url);},2000);
+      flash('SVG 파일로 저장했습니다.');
+    }catch(e){ flash('SVG 저장에 실패했습니다.'); }
+  });
+  [src,nm].forEach(function(el){ el.addEventListener('input',render); });
+  [sp,pu,pal,fo].forEach(function(el){ el.addEventListener('change',render); });
+  if(window.matchMedia){
+    var mq=window.matchMedia('(prefers-color-scheme: dark)');
+    if(mq.addEventListener) mq.addEventListener('change',render);
+  }
+  render();
+})();
+</script>
+</body>
+</html>
