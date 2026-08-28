@@ -228,7 +228,8 @@ footer{margin-top:40px;font-size:15px;color:var(--text-2)}
       maintainAspectRatio:false,
       animation:{duration:200},
       scales:{
-        x:{stacked:true,grid:{display:false},title:{display:true,text:'문단'}},
+        x:{stacked:true,grid:{display:false},title:{display:true,text:'문단'},
+           ticks:{autoSkip:true,autoSkipPadding:6,maxRotation:50,minRotation:0}},
         y:{stacked:true,beginAtZero:true,title:{display:true,text:'글자 수'}}
       },
       plugins:{
@@ -257,8 +258,13 @@ footer{margin-top:40px;font-size:15px;color:var(--text-2)}
 
   function buildSVG(){
     var c=C(), t=title(), n=LAST.labels.length, ff=esc(F());
-    var W=820,H=560,mL=70,mR=20,mT=176,mB=62;
-    var pw=W-mL-mR, ph=H-mT-mB;
+    var W=820,H=560,mL=70,mR=20,mT=176;
+    var pw=W-mL-mR;
+    var slot=pw/Math.max(n,1);
+    var need=String(n).length*8+10;
+    var rot=slot<need;
+    var mB=rot?86:62;
+    var ph=H-mT-mB;
     var sums=LAST.labels.map(function(_,i){return LAST.nar[i]+LAST.dia[i];});
     var top=Math.max.apply(null,sums.concat([1]));
     var step=niceStep(top/5); top=Math.ceil(top/step)*step;
@@ -293,12 +299,17 @@ footer{margin-top:40px;font-size:15px;color:var(--text-2)}
     }
     s+='<line x1="'+mL+'" y1="'+(mT+ph)+'" x2="'+(mL+pw)+'" y2="'+(mT+ph)+'" stroke="#333333" stroke-width="1"/>'
       +'<line x1="'+mL+'" y1="'+mT+'" x2="'+mL+'" y2="'+(mT+ph)+'" stroke="#333333" stroke-width="1"/>';
+    var skip=rot? Math.max(1,Math.ceil(14/slot)) : 1;
     for(var i=0;i<n;i++){
       var cx=mL+pw/n*(i+0.5);
       var hN=(LAST.nar[i]/top)*ph, hD=(LAST.dia[i]/top)*ph;
       if(hN>0) s+='<rect x="'+(cx-bw/2).toFixed(1)+'" y="'+y(LAST.nar[i]).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+hN.toFixed(1)+'" fill="'+c.n+'" stroke="#333333" stroke-width="0.5"/>';
       if(hD>0) s+='<rect x="'+(cx-bw/2).toFixed(1)+'" y="'+y(LAST.nar[i]+LAST.dia[i]).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+hD.toFixed(1)+'" fill="'+c.d+'" stroke="#333333" stroke-width="0.5"/>';
-      s+='<text x="'+cx.toFixed(1)+'" y="'+(mT+ph+18)+'" font-size="12" fill="#333333" text-anchor="middle">'+LAST.labels[i]+'</text>';
+      if(i%skip===0||i===n-1){
+        var ty=mT+ph+(rot?15:18), tx=cx.toFixed(1);
+        s+='<text x="'+tx+'" y="'+ty+'" font-size="12" fill="#333333" text-anchor="'+(rot?'end':'middle')+'"'
+          +(rot?' transform="rotate(-45 '+tx+' '+ty+')"':'')+'>'+LAST.labels[i]+'</text>';
+      }
     }
     s+='<text x="'+(mL+pw/2)+'" y="'+(H-16)+'" font-size="13" fill="#333333" text-anchor="middle">문단</text>'
       +'<text x="20" y="'+(mT+ph/2)+'" font-size="13" fill="#333333" text-anchor="middle" transform="rotate(-90 20 '+(mT+ph/2)+')">글자 수</text>';
