@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Novelt — 문단별 지문·대사 글자 수</title>
+<title>Novelt</title>
 <style>
 :root{
   --bg:#FAFAFA; --surface:#FFFFFF; --sunken:#F0F0F0;
@@ -69,7 +69,12 @@ button:focus-visible,textarea:focus-visible{outline:2px solid #0072B2;outline-of
 .bar{height:4px;background:var(--sunken);border-radius:2px;margin-top:6px;display:flex;overflow:hidden}
 .bar i{height:4px;display:block}
 .empty{font-size:14px;color:var(--text-3);margin:10px 0}
-footer{margin-top:40px;font-size:15px;color:var(--text-2)}
+footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--line)}
+footer p{margin:0}
+.cc{font-size:15px;color:var(--text-2)}
+.cc-sub{font-size:13px;color:var(--text-3);margin-top:2px}
+footer a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+footer a:hover{color:var(--text)}
 @media (max-width:560px){
   .wrap{padding:28px 16px 56px}
   .chart{height:260px}
@@ -80,7 +85,7 @@ footer{margin-top:40px;font-size:15px;color:var(--text-2)}
 <div class="wrap">
   <header>
     <h1>Novelt</h1>
-    <span class="tag">문단별 지문·대사 글자 수</span>
+    <span class="tag">beta</span>
   </header>
   <p class="lede">원고를 붙여넣으면 줄바꿈을 기준으로 문단을 나누고, 겹따옴표로 묶인 부분을 대사로 구분해 셉니다.</p>
 
@@ -144,7 +149,10 @@ footer{margin-top:40px;font-size:15px;color:var(--text-2)}
     <div id="list"></div>
   </section>
 
-  <footer>문단은 줄바꿈을 기준으로 계산됩니다.</footer>
+  <footer>
+    <p class="cc">Novelt © 2026 · <a href="https://polyformproject.org/licenses/noncommercial/1.0.0" target="_blank" rel="noopener license">PolyForm Noncommercial 1.0.0</a></p>
+    <p class="cc-sub">비영리 목적으로 자유롭게 사용·수정·배포할 수 있습니다. 상업적 이용은 허용되지 않습니다.</p>
+  </footer>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -177,7 +185,7 @@ footer{margin-top:40px;font-size:15px;color:var(--text-2)}
   function F(){ return FONTS[fo.value]; }
   function C(){ return PALETTES[pal.value]; }
   function title(){ return nm.value.trim(); }
-  function countLabel(){ return '총 '+LAST.labels.length+'개 문단'; }
+  function countLabel(){ return '총 '+LAST.labels.length+'개 문단 · 지문 '+(LAST.kn||0)+'개 · 대사 '+(LAST.k||0)+'개'; }
   function fname(){ return (title()||'문단별_글자수').replace(/[\\/:*?"<>|]/g,'_'); }
   function css(v,fb){ var x=getComputedStyle(document.documentElement).getPropertyValue(v).trim(); return x||fb; }
 
@@ -191,13 +199,15 @@ footer{margin-top:40px;font-size:15px;color:var(--text-2)}
     return Array.from(s).length;
   }
   function split(p){
-    var dia='',nar='',o=false,chars=Array.from(p);
+    var dia='',nar='',o=false,k=0,kn=0,cur='',chars=Array.from(p);
+    function flushNar(){ if(cur.trim()!==''){ kn++; } nar+=cur; cur=''; }
     for(var i=0;i<chars.length;i++){
       var c=chars[i];
-      if(!o){ if(c==='"'||c==='\u201C'){o=true;dia+=c;} else nar+=c; }
+      if(!o){ if(c==='"'||c==='\u201C'){flushNar();o=true;k++;dia+=c;} else cur+=c; }
       else { dia+=c; if(c==='"'||c==='\u201D') o=false; }
     }
-    return {d:count(dia), n:count(nar)};
+    flushNar();
+    return {d:count(dia), n:count(nar), k:k, kn:kn};
   }
   function stats(v){
     var a=v.filter(function(x){return x>0;});
@@ -360,6 +370,8 @@ footer{margin-top:40px;font-size:15px;color:var(--text-2)}
     put('n',sn); put('d',sd);
     tlabel.textContent='문단별 상세 보기 ('+parts.length+'개 문단)';
     LAST={labels:parts.map(function(_,i){return i+1;}),nar:nar,dia:dia,
+          k:rows.reduce(function(a,r){return a+r.k;},0),
+          kn:rows.reduce(function(a,r){return a+r.kn;},0),
           total:total,tn:tn,td:td,pct:(total?Math.round(td/total*100):0),sn:sn,sd:sd};
     themeChart();
     chart.data.labels=LAST.labels;
